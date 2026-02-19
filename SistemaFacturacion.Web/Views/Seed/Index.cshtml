@@ -1,0 +1,65 @@
+﻿@{
+    ViewData["Title"] = "Inicializar Datos de Prueba";
+}
+
+<div class="container container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header bg-light">
+                    <strong>Inicializar Datos de Prueba</strong>
+                </div>
+                <div class="card-body text-center">
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            @TempData["Success"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            @TempData["Error"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    @if (ViewBag.HasData == true)
+                    {
+                        <div class="alert alert-info">
+                            @ViewBag.Message
+                        </div>
+
+                        <div class="mt-4">
+                            <p>La base de datos ya contiene datos..</p>
+                            <a asp-controller="Factura" asp-action="Index" class="btn btn-primary">Ir a Facturas</a>
+                            <a asp-controller="Reporte" asp-action="Index" class="btn btn-success">Ir a Reportes</a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="mb-4">
+                            <h5>¿Desea inicializar la base de datos con datos de prueba?</h5>
+                            <p>Esto creará:</p>
+                            <ul class="list-unstyled">
+                                <li>4 Clientes de ejemplo</li>
+                                <li>3 Sucursales</li>
+                                <li>10 Productos con stock</li>
+                            </ul>
+                        </div>
+
+                        <form asp-action="Inicializar" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-primary" onclick="return confirm('¿Está seguro de inicializar los datos?');">
+                                Inicializar Datos
+                            </button>
+                            <a asp-controller="Home" asp-action="Index" class="btn btn-secondary">Volver al Inicio</a>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

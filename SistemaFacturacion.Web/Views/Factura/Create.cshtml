@@ -1,0 +1,286 @@
+﻿@model SistemaFacturacion.Web.Models.ViewModels.FacturaCreacionViewModel
+
+@{
+    ViewData["Title"] = "Nueva Factura";
+}
+
+<div class="container mt-4">
+    <h1 class="mb-4">Crear Nueva Factura</h1>
+
+    <form asp-action="Create" id="facturaForm" method="post">
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header bg-light">
+                        <strong>Datos del Cliente</strong>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group mb-3">
+                            <label asp-for="ClienteId" class="control-label"></label>
+                            <select asp-for="ClienteId" asp-items="Model.Clientes" class="form-select select2">
+                                <option value="">-- Seleccione un cliente --</option>
+                            </select>
+                            <span asp-validation-for="ClienteId" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group mb-0">
+                            <label asp-for="SucursalId" class="control-label"></label>
+                            <select asp-for="SucursalId" asp-items="Model.Sucursales" class="form-select select2">
+                                <option value="">-- Seleccione una sucursal --</option>
+                            </select>
+                            <span asp-validation-for="SucursalId" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header bg-light">
+                        <strong>Adición de Productos</strong>
+                    </div>
+                    <div class="card-body">
+                        <div class="input-group mb-3">
+                            <input type="text" id="buscarProducto" class="form-control"
+                                   placeholder="Nombre o código del producto..." autocomplete="off">
+                            <button class="btn btn-outline-primary" type="button" id="btnBuscar">Buscar</button>
+                        </div>
+                        <div id="resultadosBusqueda" class="list-group" style="max-height: 250px; overflow-y: auto;">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header bg-light">
+                <strong>Elementos de Factura</strong>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm" id="tablaDetalles">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Producto</th>
+                                <th width="100">Cantidad</th>
+                                <th width="150" class="text-end">Precio Unit.</th>
+                                <th width="150" class="text-end">Subtotal</th>
+                                <th width="150" class="text-end">IVA (19%)</th>
+                                <th width="150" class="text-end">Total</th>
+                                <th width="80" class="text-center">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detallesBody">
+                            <tr id="filaVacia">
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    No hay productos agregados
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tfoot class="table-light fw-bold">
+                            <tr>
+                                <th colspan="3" class="text-end">Total:</th>
+                                <th class="text-end" id="totalSubtotal">C$0.00</th>
+                                <th class="text-end" id="totalIva">C$0.00</th>
+                                <th class="text-end text-primary" id="totalGeneral">C$0.00</th>
+                                <th></th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group text-center">
+            <button type="submit" class="btn btn-primary px-4">Crear Factura</button>
+            <a asp-action="Index" class="btn btn-secondary px-4">Cancelar</a>
+        </div>
+    </form>
+</div>
+
+@section Styles {
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        $(document).ready(function() {
+            $('.select2').select2({
+                theme: 'bootstrap-5',
+                width: '100%'
+            });
+
+            let detalles = [];
+            let enviandoFormulario = false;
+
+            $('#btnBuscar').click(function(e) { e.preventDefault(); buscarProductos(); });
+            $('#buscarProducto').keypress(function(e) { if (e.which == 13) { e.preventDefault(); buscarProductos(); } });
+
+            function buscarProductos() {
+                const termino = $('#buscarProducto').val().trim();
+                if (termino.length < 2) return;
+
+                $('#btnBuscar').text('Buscando...').prop('disabled', true);
+
+                $.getJSON('@Url.Action("BuscarProductos")', { term: termino })
+                    .done(function(data) { mostrarResultados(data); })
+                    .fail(function() { Swal.fire({ icon: 'error', title: 'Error', text: 'Error en búsqueda' }); })
+                    .always(function() { $('#btnBuscar').text('Buscar').prop('disabled', false); });
+            }
+
+            function mostrarResultados(productos) {
+                let html = '';
+                if (productos.length === 0) {
+                    html = '<div class="list-group-item text-center">No hay coincidencias</div>';
+                } else {
+                    productos.forEach(p => {
+                        html += `
+                            <button type="button" class="list-group-item list-group-item-action"
+                                    data-id="${p.id}" data-nombre="${p.nombre}" data-precio="${p.precioUnitario}" data-stock="${p.stockActual}">
+                                <div class="d-flex justify-content-between">
+                                    <span>${p.nombre} (${p.codigo})</span>
+                                    <span class="text-primary fw-bold">C$${formatearNumero(p.precioUnitario)}</span>
+                                </div>
+                            </button>
+                        `;
+                    });
+                }
+                $('#resultadosBusqueda').html(html);
+            }
+
+            $(document).on('click', '.producto-item-btn', function(e) { });
+            $('#resultadosBusqueda').on('click', '.list-group-item-action', function(e) {
+                e.preventDefault();
+                const btn = $(this);
+                agregarProductoATabla({
+                    id: btn.data('id'),
+                    nombre: btn.data('nombre'),
+                    precio: btn.data('precio'),
+                    stock: btn.data('stock')
+                });
+            });
+
+            function agregarProductoATabla(producto) {
+                if (detalles.some(d => d.productoId === producto.id)) {
+                    Swal.fire({ icon: 'info', title: 'Ya agregado', text: 'El producto ya está en la lista', timer: 1500, showConfirmButton: false });
+                    return;
+                }
+                if (producto.stock < 1) {
+                    Swal.fire({ icon: 'error', title: 'Sin Stock', text: 'Producto agotado' });
+                    return;
+                }
+                detalles.push({
+                    productoId: producto.id,
+                    productoNombre: producto.nombre,
+                    cantidad: 1,
+                    precioUnitario: producto.precio,
+                    stock: producto.stock
+                });
+                actualizarTabla();
+                $('#buscarProducto').val('');
+                $('#resultadosBusqueda').empty();
+            }
+
+            function actualizarTabla() {
+                let html = '';
+                let totalSubtotal = 0;
+                let totalIva = 0;
+                let totalGeneral = 0;
+
+                if (detalles.length === 0) {
+                    html = '<tr id="filaVacia"><td colspan="7" class="text-center text-muted">No hay productos</td></tr>';
+                } else {
+                    detalles.forEach((d, index) => {
+                        const subtotal = d.cantidad * d.precioUnitario;
+                        const iva = subtotal * 0.19;
+                        const total = subtotal + iva;
+                        totalSubtotal += subtotal;
+                        totalIva += iva;
+                        totalGeneral += total;
+
+                        html += `
+                            <tr>
+                                <td>${d.productoNombre}</td>
+                                <td>
+                                    <input type="number" class="form-control form-control-sm cantidad-input"
+                                           data-index="${index}" value="${d.cantidad}" min="1" max="${d.stock}">
+                                </td>
+                                <td class="text-end">C$${formatearNumero(d.precioUnitario)}</td>
+                                <td class="text-end">C$${formatearNumero(subtotal)}</td>
+                                <td class="text-end">C$${formatearNumero(iva)}</td>
+                                <td class="text-end"><strong>C$${formatearNumero(total)}</strong></td>
+                                <td class="text-center">
+                                    <button class="btn btn-sm btn-danger btn-eliminar" type="button" data-index="${index}">Quitar</button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                }
+                $('#detallesBody').html(html);
+                $('#totalSubtotal').text('C$' + formatearNumero(totalSubtotal));
+                $('#totalIva').text('C$' + formatearNumero(totalIva));
+                $('#totalGeneral').text('C$' + formatearNumero(totalGeneral));
+                actualizarCamposOcultos();
+            }
+
+            $(document).on('change', '.cantidad-input', function() {
+                const index = $(this).data('index');
+                let val = parseInt($(this).val());
+                if (isNaN(val) || val < 1) val = 1;
+                if (val > detalles[index].stock) val = detalles[index].stock;
+                $(this).val(val);
+                detalles[index].cantidad = val;
+                actualizarTabla();
+            });
+
+            $(document).on('click', '.btn-eliminar', function() {
+                detalles.splice($(this).data('index'), 1);
+                actualizarTabla();
+            });
+
+            function actualizarCamposOcultos() {
+                $('.detalle-oculto').remove();
+                detalles.forEach((d, index) => {
+                    $('#facturaForm').append(`<input type="hidden" name="Detalles[${index}].ProductoId" value="${d.productoId}" class="detalle-oculto">`);
+                    $('#facturaForm').append(`<input type="hidden" name="Detalles[${index}].Cantidad" value="${d.cantidad}" class="detalle-oculto">`);
+                });
+            }
+
+            function formatearNumero(numero) {
+                return numero.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
+            }
+
+            $('#facturaForm').on('submit', function(e) {
+                e.preventDefault();
+                if (detalles.length === 0) return Swal.fire({ icon: 'error', title: 'Vacío', text: 'Agregue productos' });
+                if (!$('#ClienteId').val() || !$('#SucursalId').val()) return Swal.fire({ icon: 'error', title: 'Faltan datos', text: 'Seleccione Cliente y Sucursal' });
+                if (enviandoFormulario) return false;
+                enviandoFormulario = true;
+
+                $.ajax({
+                    url: $(this).attr('action'),
+                    type: 'POST',
+                    data: new FormData(this),
+                    processData: false,
+                    contentType: false,
+                    headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                    success: function(response) {
+                        if (response.success) {
+                            window.location.href = response.redirectUrl || '@Url.Action("Index")';
+                        } else {
+                            enviandoFormulario = false;
+                            Swal.fire({ icon: 'error', title: 'Error', text: response.message });
+                        }
+                    }
+                });
+            });
+        });
+    </script>
+}

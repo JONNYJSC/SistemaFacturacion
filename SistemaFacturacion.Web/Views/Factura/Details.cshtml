@@ -1,0 +1,155 @@
+﻿@model SistemaFacturacion.Web.Models.Entidades.Factura
+
+@{
+    ViewData["Title"] = "Detalle de Factura";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0">Factura #@Model.NumeroFactura</h1>
+        <div>
+            <a asp-action="Index" class="btn btn-secondary">Listado</a>
+            @if (Model.Estado == "Pendiente")
+            {
+                <button class="btn btn-danger btn-anular ms-2" data-id="@Model.Id">Anular Factura</button>
+            }
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <strong>Información General</strong>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <label class="text-muted small fw-bold">Fecha de Emisión</label>
+                        <div>@Model.FechaEmision.ToString("dd/MM/yyyy HH:mm")</div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="text-muted small fw-bold">Estado</label>
+                        <div>
+                            @if (Model.Estado == "Pendiente") { <span class="badge bg-warning text-dark">Pendiente</span> }
+                            else if (Model.Estado == "Pagada") { <span class="badge bg-success">Pagada</span> }
+                            else { <span class="badge bg-danger">Anulada</span> }
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-muted small fw-bold">Sucursal</label>
+                        <div>@Model.Sucursal.Nombre</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <strong>Cliente</strong>
+                </div>
+                <div class="card-body">
+                    <div class="fw-bold">@Model.Cliente.Nombre @Model.Cliente.Apellido</div>
+                    <div class="text-muted small">@Model.Cliente.Documento</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <strong>Detalle de Productos</strong>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-sm mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Producto</th>
+                                    <th class="text-center">Cant.</th>
+                                    <th class="text-end">Precio</th>
+                                    <th class="text-end">Subtotal</th>
+                                    <th class="text-end">IVA</th>
+                                    <th class="text-end">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var detalle in Model.Detalles)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div>@detalle.Producto.Nombre</div>
+                                            <small class="text-muted">@detalle.Producto.Codigo</small>
+                                        </td>
+                                        <td class="text-center">@detalle.Cantidad</td>
+                                        <td class="text-end">C$@detalle.PrecioUnitario.ToString("N2")</td>
+                                        <td class="text-end">C$@detalle.Subtotal.ToString("N2")</td>
+                                        <td class="text-end">C$@detalle.Iva.ToString("N2")</td>
+                                        <td class="text-end"><strong>C$@detalle.Total.ToString("N2")</strong></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer bg-light">
+                    <div class="row justify-content-end">
+                        <div class="col-md-6">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Subtotal:</span>
+                                <span>C$@Model.Subtotal.ToString("N2")</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>IVA (15%):</span>
+                                <span>C$@Model.Iva.ToString("N2")</span>
+                            </div>
+                            <hr class="my-2">
+                            <div class="d-flex justify-content-between text-primary fw-bold">
+                                <span class="h5">Total Factura:</span>
+                                <span class="h5">C$@Model.Total.ToString("N2")</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@Html.AntiForgeryToken()
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        $(document).ready(function() {
+            $('.btn-anular').click(function() {
+                const facturaId = $(this).data('id');
+
+                Swal.fire({
+                    title: '¿Anular Factura?',
+                    text: 'Esta acción revertirá el stock y no se puede deshacer.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d33',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: 'Sí, Anular',
+                    cancelButtonText: 'Cancelar'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '@Url.Action("Anular")',
+                            type: 'POST',
+                            data: { id: facturaId },
+                            headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                            success: function(response) {
+                                if (response.success) {
+                                    location.reload();
+                                } else {
+                                    Swal.fire({ icon: 'error', title: 'Error', text: response.message });
+                                }
+                            }
+                        });
+                    }
+                });
+            });
+        });
+    </script>
+}

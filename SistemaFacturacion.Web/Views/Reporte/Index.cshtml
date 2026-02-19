@@ -1,0 +1,178 @@
+﻿@model SistemaFacturacion.Web.Models.ViewModels.ReporteFiltroViewModel
+
+@{
+    ViewData["Title"] = "Reporte de Ventas";
+}
+
+<div class="container mt-4">
+    <h2 class="mb-4">Reporte de Ventas</h2>
+
+    <div class="card mb-4">
+        <div class="card-header">
+            Filtros de Búsqueda
+        </div>
+        <div class="card-body">
+            <form id="formReporte" method="post">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="fechaInicio" class="form-label">Fecha Inicio</label>
+                        <input type="date" id="fechaInicio" name="FechaInicio" class="form-control"
+                               value="@Model.FechaInicio?.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-md-4">
+                        <label for="fechaFin" class="form-label">Fecha Fin</label>
+                        <input type="date" id="fechaFin" name="FechaFin" class="form-control"
+                               value="@Model.FechaFin?.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-md-4">
+                        <label for="sucursalId" class="form-label">Sucursal</label>
+                        <select id="sucursalId" name="SucursalId" class="form-select">
+                            @foreach (var item in Model.Sucursales)
+                            {
+                                <option value="@item.Value">@item.Text</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <button type="submit" class="btn btn-primary" id="btnGenerar">Generar Reporte</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="loading" class="text-center my-4" style="display: none;">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Cargando...</span>
+        </div>
+        <p>Cargando datos...</p>
+    </div>
+
+    <div id="resultadoReporte"></div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        $(document).ready(function() {
+            $('#formReporte').submit(function(e) {
+                e.preventDefault();
+
+                const filtro = {
+                    fechaInicio: $('#fechaInicio').val(),
+                    fechaFin: $('#fechaFin').val(),
+                    sucursalId: $('#sucursalId').val() ? parseInt($('#sucursalId').val()) : null
+                };
+
+                $('#loading').show();
+                $('#resultadoReporte').empty();
+
+                $.ajax({
+                    url: '@Url.Action("Generar")',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(filtro),
+                    success: function(resultado) {
+                        mostrarResultado(resultado);
+                    },
+                    error: function(xhr) {
+                        Swal.fire({ icon: 'error', title: 'Error', text: 'Error al generar el reporte' });
+                    },
+                    complete: function() {
+                        $('#loading').hide();
+                    }
+                });
+            });
+
+            function mostrarResultado(resultado) {
+                let html = `
+                    <div class="row mt-4">
+                        <div class="col-md-3">
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <h6 class="card-subtitle mb-2 text-muted">Ventas Totales</h6>
+                                    <h4 class="card-title">C$${formatearNumero(resultado.totalGeneral)}</h4>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <h6 class="card-subtitle mb-2 text-muted">Total Facturas</h6>
+                                    <h4 class="card-title">${resultado.totalFacturas}</h4>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <h6 class="card-subtitle mb-2 text-muted">Ticket Promedio</h6>
+                                    <h4 class="card-title">C$${resultado.totalFacturas > 0 ? formatearNumero(resultado.totalGeneral / resultado.totalFacturas) : '0.00'}</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                if (resultado.ventasPorSucursal.length === 0) {
+                    html += '<div class="alert alert-info">No se encontraron datos para el periodo seleccionado.</div>';
+                } else {
+                    resultado.ventasPorSucursal.forEach((sucursal, index) => {
+                        const chartId = `chart-${index}`;
+
+                        html += `
+                            <div class="card mb-4">
+                                <div class="card-header bg-light">
+                                    <strong>${sucursal.sucursalNombre}</strong>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row mb-3">
+                                        <div class="col-md-4">Ventas: <strong>C$${formatearNumero(sucursal.totalVentas)}</strong></div>
+                                        <div class="col-md-4">Facturas: <strong>${sucursal.totalFacturas}</strong></div>
+                                        <div class="col-md-4">Promedio: <strong>C$${formatearNumero(sucursal.promedioPorFactura)}</strong></div>
+                                    </div>
+
+                                    <table class="table table-bordered table-sm">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Fecha</th>
+                                                <th>Facturas</th>
+                                                <th class="text-end">Venta</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                        `;
+
+                        sucursal.ventasPorDia.forEach(dia => {
+                            html += `
+                                <tr>
+                                    <td>${formatDate(dia.fecha)}</td>
+                                    <td>${dia.cantidadFacturas}</td>
+                                    <td class="text-end">C$${formatearNumero(dia.totalVentas)}</td>
+                                </tr>
+                            `;
+                        });
+
+                        html += `
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+
+                $('#resultadoReporte').html(html);
+            }
+
+            function formatearNumero(numero) {
+                return numero.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
+            }
+
+            function formatDate(dateString) {
+                const date = new Date(dateString);
+                return date.toLocaleDateString('es-NI');
+            }
+        });
+    </script>
+}

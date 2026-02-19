@@ -1,0 +1,18 @@
+﻿namespace SistemaFacturacion.Web.Models.Entidades
+{
+    public class FacturaDetalle
+    {
+        public int Id { get; set; }
+        public int FacturaId { get; set; }
+        public int ProductoId { get; set; }
+        public int Cantidad { get; set; }
+        public decimal PrecioUnitario { get; set; }
+        public decimal Subtotal { get; set; }
+        public decimal Iva { get; set; }
+        public decimal Total { get; set; }
+
+        // Relaciones
+        public virtual Factura Factura { get; set; }
+        public virtual Producto Producto { get; set; }
+    }
+}

@@ -1,0 +1,51 @@
+﻿@{
+    ViewData["Title"] = "Inicio";
+}
+
+<div class="text-center mb-5">
+    <h1 class="display-4 fw-bold">Sistema de Facturación</h1>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header bg-light">
+                <strong>Facturación</strong>
+            </div>
+            <div class="card-body">
+                <p class="card-text text-muted">Facturas: creación, listado y anulación con un solo click.</p>
+                <div class="d-grid mt-4">
+                    <a asp-controller="Factura" asp-action="Index" class="btn btn-primary">Ir a Facturas</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header bg-light">
+                <strong>Reportes</strong>
+            </div>
+            <div class="card-body">
+                <p class="card-text text-muted">Sucursal y filtros.</p>
+                <div class="d-grid mt-4">
+                    <a asp-controller="Reporte" asp-action="Index" class="btn btn-success">Ver Reportes</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header bg-light">
+                <strong>Datos de Prueba</strong>
+            </div>
+            <div class="card-body">
+                <p class="card-text text-muted">Datos iniciales para demostración.</p>
+                <div class="d-grid mt-4">
+                    <a asp-controller="Seed" asp-action="Index" class="btn btn-secondary">Cargar Datos</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
